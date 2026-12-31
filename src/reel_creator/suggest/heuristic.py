@@ -12,6 +12,7 @@ from ..models import ReelIdea, Shot, TrendReport
 from .formats import FALLBACK_ORDER, FORMATS, Beat, ReelFormat
 
 MIN_SHOT = 1.5
+MIN_EVIDENCE = 5  # posts a format needs before its numbers rank an idea first
 
 
 def _num(value: float | None, digits: int = 1) -> str:
@@ -160,6 +161,9 @@ def generate_ideas(report: TrendReport, count: int = 5) -> list[ReelIdea]:
         stats = stats_by_key.get(key)
         if stats and stats.get("lift_adjusted"):
             raw = stats["lift_adjusted"] * (0.5 + stats["share"])
+            if stats["count"] < MIN_EVIDENCE:
+                # A format seen in a handful of posts may rest on one viral outlier: do not lead with it.
+                raw *= 0.6
         else:
             raw = 0.5 * fmt.prior  # no evidence: neutral lift, no share
             stats = stats if stats and stats.get("count") else None

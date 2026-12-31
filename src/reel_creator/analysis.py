@@ -9,6 +9,7 @@ masquerade as a trend. Sample sizes are reported next to every number.
 
 from __future__ import annotations
 
+import math
 import re
 import statistics
 from collections import Counter, defaultdict
@@ -93,7 +94,7 @@ DURATION_BUCKETS = [(0, 10, "unter 10 s"), (10, 20, "10â€“20 s"), (20, 35, "20â€
 
 WEEKDAYS = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 
-SHRINK = 4  # pseudo-observations at ratio 1.0
+SHRINK = 6  # pseudo-observations at ratio 1.0
 
 
 def engagement(post: Post) -> float | None:
@@ -148,7 +149,9 @@ def _lift(values: list[float], baseline: float | None) -> tuple[float | None, fl
         return None, None
     raw = med / baseline
     n = len(values)
-    shrunk = (n * raw + SHRINK * 1.0) / (n + SHRINK)
+    # Ratios are multiplicative, so shrink in log space: n real observations against
+    # SHRINK imaginary posts that perform exactly like the median.
+    shrunk = math.exp(n * math.log(raw) / (n + SHRINK)) if raw > 0 else 0.0
     return round(raw, 2), round(shrunk, 2)
 
 
@@ -225,7 +228,7 @@ def analyze(posts: list[Post], topic: str, hashtags: list[str], provider: str,
             "median_duration": round(statistics.median(durations), 1) if durations else None,
             "example_url": best["post"].url, "example_hook": best["hook"],
         })
-    formats.sort(key=lambda f: ((f["lift_adjusted"] or 0) * (0.5 + f["share"]), f["count"]), reverse=True)
+    formats.sort(key=lambda f: (f["lift_adjusted"] or 0, f["count"]), reverse=True)
 
     # ---- hooks -----------------------------------------------------------
     by_pattern: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -293,7 +296,8 @@ def analyze(posts: list[Post], topic: str, hashtags: list[str], provider: str,
         audio.append({"title": title, "artist": artist, "count": len(items), "lift": raw, "lift_adjusted": shrunk,
                       "audio_id": items[0]["post"].audio_id})
     audio.sort(key=lambda a: (a["count"], a["lift_adjusted"] or 0), reverse=True)
-    audio = audio[:10]
+    # A sound used once is not a trend; keep singles only if nothing recurs at all.
+    audio = [a for a in audio if a["count"] >= 2][:10] or audio[:3]
     original = [r for r in rows if r["post"].original_audio]
     audio_summary = None
     if has_audio_info:

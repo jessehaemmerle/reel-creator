@@ -397,7 +397,9 @@ class _Builder:
             "kdenlive:sequenceproperties.scrollPos": 0, "kdenlive:sequenceproperties.tracks": len(tracks),
             "kdenlive:sequenceproperties.tracksCount": len(tracks), "kdenlive:sequenceproperties.verticalzoom": 1,
             "kdenlive:sequenceproperties.videoTarget": 2, "kdenlive:sequenceproperties.zonein": 0,
-            "kdenlive:sequenceproperties.zoneout": 75, "kdenlive:sequenceproperties.zoom": 7,
+            "kdenlive:sequenceproperties.zoneout": 75,
+            # timeline zoom: short reels open zoomed in far enough to read the clip names
+            "kdenlive:sequenceproperties.zoom": 5 if total <= 15 * fps else 6 if total <= 45 * fps else 7,
             "kdenlive:sequenceproperties.groups": json.dumps(groups, indent=4) + "\n",
             "kdenlive:sequenceproperties.guides": json.dumps(guides, indent=4, ensure_ascii=False) + "\n",
         })

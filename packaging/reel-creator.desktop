@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Reel Creator
+GenericName=Reel-Planung
+Comment=Instagram-Trends recherchieren, Reels planen und exportieren
+Exec=reel-creator gui
+Icon=reel-creator
+Terminal=false
+Categories=AudioVideo;Video;AudioVideoEditing;
+Keywords=Instagram;Reels;Video;Kdenlive;Shotlist;
+StartupNotify=true
